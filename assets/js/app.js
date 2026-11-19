@@ -40,16 +40,51 @@ document.querySelectorAll("[data-quantity-input]").forEach((input) => {
 });
 
 document.querySelectorAll("[data-quantity-stepper]").forEach((stepper) => {
-  const input = stepper.querySelector('input[name="quantity"]');
+  const input = stepper.querySelector('input[name="quantity"], input[name^="quantity["]');
   if (!input) return;
+  const message = stepper.parentElement?.querySelector("[data-stock-message]") || stepper.querySelector("[data-stock-message]");
+  const maximum = () => Number.parseInt(stepper.dataset.stockLimit, 10) || 0;
+  const showStockMessage = () => {
+    if (!message) return;
+    message.textContent = maximum() > 0 ? `Out of stock — only ${maximum()} available.` : "Out of stock.";
+    message.classList.remove("hidden");
+  };
+  const hideStockMessage = () => message?.classList.add("hidden");
+  const variantSelect = stepper.closest("form")?.querySelector('select[name="variant_id"]');
+  const syncVariantStock = () => {
+    const selected = variantSelect?.selectedOptions?.[0];
+    if (!selected || selected.dataset.stock === undefined) return;
+    stepper.dataset.stockLimit = selected.dataset.stock;
+    if ((Number.parseInt(input.value, 10) || 1) > maximum()) {
+      input.value = String(Math.max(1, maximum()));
+      showStockMessage();
+    }
+  };
+  variantSelect?.addEventListener("change", syncVariantStock);
+  syncVariantStock();
   const updateQuantity = (change) => {
     const current = Number.parseInt(input.value, 10) || 1;
-    input.value = String(Math.max(1, Math.min(10, current + change)));
+    const next = current + change;
+    if (change > 0 && (maximum() < 1 || next > maximum())) {
+      showStockMessage();
+      return;
+    }
+    input.value = String(Math.max(1, next));
+    hideStockMessage();
+    if (stepper.closest("[data-cart-quantity-form]")) stepper.closest("form")?.submit();
   };
   stepper.querySelector("[data-quantity-decrease]")?.addEventListener("click", () => updateQuantity(-1));
   stepper.querySelector("[data-quantity-increase]")?.addEventListener("click", () => updateQuantity(1));
   input.addEventListener("change", () => {
-    input.value = String(Math.max(1, Math.min(10, Number.parseInt(input.value, 10) || 1)));
+    const requested = Number.parseInt(input.value, 10) || 1;
+    if (maximum() < 1 || requested > maximum()) {
+      input.value = String(Math.max(1, maximum()));
+      showStockMessage();
+      return;
+    }
+    input.value = String(Math.max(1, requested));
+    hideStockMessage();
+    if (stepper.closest("[data-cart-quantity-form]")) stepper.closest("form")?.submit();
   });
 });
 
@@ -110,8 +145,29 @@ const galleryMain = document.querySelector("#product-gallery-main");
 const galleryThumbs = [...document.querySelectorAll("[data-gallery-image]")];
 const galleryPrev = document.querySelector("[data-gallery-prev]");
 const galleryNext = document.querySelector("[data-gallery-next]");
+const galleryOpen = document.querySelector("[data-gallery-open]");
+const galleryModal = document.querySelector("[data-gallery-modal]");
+const galleryModalImage = document.querySelector("[data-gallery-modal-image]");
+const galleryModalPrev = document.querySelector("[data-gallery-modal-prev]");
+const galleryModalNext = document.querySelector("[data-gallery-modal-next]");
+const galleryModalCounter = document.querySelector("[data-gallery-counter]");
+const galleryModalThumbs = document.querySelector("[data-gallery-modal-thumbs]");
+const galleryViewerStage = document.querySelector(".product-image-viewer-stage");
 let galleryIndex = 0;
 let galleryTimer;
+let galleryZoom = 1;
+let galleryPanX = 0;
+let galleryPanY = 0;
+let galleryDragging = false;
+let galleryDragStartX = 0;
+let galleryDragStartY = 0;
+let galleryDragOriginX = 0;
+let galleryDragOriginY = 0;
+const galleryPointers = new Map();
+let galleryPinchStartDistance = 0;
+let galleryPinchStartZoom = 1;
+let galleryPinchStartPanX = 0;
+let galleryPinchStartPanY = 0;
 
 const showGalleryImage = (nextIndex) => {
   if (!galleryMain || !galleryThumbs.length) return;
@@ -119,6 +175,11 @@ const showGalleryImage = (nextIndex) => {
   const thumbnail = galleryThumbs[galleryIndex];
   galleryMain.src = thumbnail.dataset.galleryImage || galleryMain.src;
   galleryMain.alt = thumbnail.dataset.galleryAlt || galleryMain.alt;
+  if (galleryModalImage) {
+    galleryModalImage.src = galleryMain.src;
+    galleryModalImage.alt = galleryMain.alt;
+  }
+  if (galleryModalCounter) galleryModalCounter.textContent = `${galleryIndex + 1} / ${galleryThumbs.length}`;
   galleryThumbs.forEach((item, index) => {
     const active = index === galleryIndex;
     item.classList.toggle("border-2", active);
@@ -128,11 +189,165 @@ const showGalleryImage = (nextIndex) => {
   });
 };
 
+const setGalleryZoom = (zoom) => {
+  galleryZoom = Math.min(3, Math.max(1, zoom));
+  if (galleryZoom === 1) {
+    galleryPanX = 0;
+    galleryPanY = 0;
+  }
+  if (galleryModalImage) {
+    galleryModalImage.style.transform = `translate(${galleryPanX}px, ${galleryPanY}px) scale(${galleryZoom})`;
+    galleryModalImage.classList.toggle("is-zoomed", galleryZoom > 1);
+  }
+  const reset = document.querySelector("[data-gallery-zoom-reset]");
+  if (reset) reset.textContent = `${Math.round(galleryZoom * 100)}%`;
+};
+
+const updateGalleryPan = () => {
+  if (!galleryModalImage) return;
+  galleryModalImage.style.transform = `translate(${galleryPanX}px, ${galleryPanY}px) scale(${galleryZoom})`;
+};
+
+const zoomGalleryAt = (nextZoom, clientX, clientY) => {
+  if (!galleryModalImage || !galleryViewerStage) return;
+  const previousZoom = galleryZoom;
+  const boundedZoom = Math.min(3, Math.max(1, nextZoom));
+  if (boundedZoom === previousZoom) return;
+  const stage = galleryViewerStage.getBoundingClientRect();
+  const centerX = stage.left + stage.width / 2;
+  const centerY = stage.top + stage.height / 2;
+  const focusX = clientX - centerX;
+  const focusY = clientY - centerY;
+  galleryPanX = focusX - ((focusX - galleryPanX) * boundedZoom) / previousZoom;
+  galleryPanY = focusY - ((focusY - galleryPanY) * boundedZoom) / previousZoom;
+  galleryZoom = boundedZoom;
+  updateGalleryPan();
+  const reset = document.querySelector("[data-gallery-zoom-reset]");
+  if (reset) reset.textContent = `${Math.round(galleryZoom * 100)}%`;
+  galleryModalImage.classList.toggle("is-zoomed", galleryZoom > 1);
+  if (galleryZoom === 1) {
+    galleryPanX = 0;
+    galleryPanY = 0;
+    updateGalleryPan();
+  }
+};
+
+const closeGalleryModal = () => {
+  if (!galleryModal) return;
+  galleryModal.classList.add("hidden");
+  galleryModal.classList.remove("flex");
+  galleryModal.setAttribute("aria-hidden", "true");
+  document.body.classList.remove("overflow-hidden");
+  setGalleryZoom(1);
+  if (galleryThumbs.length > 1) {
+    galleryTimer = window.setInterval(() => showGalleryImage(galleryIndex + 1), 5000);
+  }
+};
+
+const openGalleryModal = () => {
+  if (!galleryModal) return;
+  if (galleryTimer) window.clearInterval(galleryTimer);
+  showGalleryImage(galleryIndex);
+  galleryModal.classList.remove("hidden");
+  galleryModal.classList.add("flex");
+  galleryModal.setAttribute("aria-hidden", "false");
+  document.body.classList.add("overflow-hidden");
+  galleryModal.querySelector("[data-gallery-close]")?.focus();
+};
+
 galleryThumbs.forEach((thumbnail, index) => {
   thumbnail.addEventListener("click", () => showGalleryImage(index));
 });
 galleryPrev?.addEventListener("click", () => showGalleryImage(galleryIndex - 1));
 galleryNext?.addEventListener("click", () => showGalleryImage(galleryIndex + 1));
+galleryOpen?.addEventListener("click", openGalleryModal);
+galleryModalPrev?.addEventListener("click", () => showGalleryImage(galleryIndex - 1));
+galleryModalNext?.addEventListener("click", () => showGalleryImage(galleryIndex + 1));
+document.querySelectorAll("[data-gallery-close]").forEach((button) => button.addEventListener("click", closeGalleryModal));
+document.querySelector("[data-gallery-zoom-in]")?.addEventListener("click", () => setGalleryZoom(galleryZoom + 0.25));
+document.querySelector("[data-gallery-zoom-out]")?.addEventListener("click", () => setGalleryZoom(galleryZoom - 0.25));
+document.querySelector("[data-gallery-zoom-reset]")?.addEventListener("click", () => setGalleryZoom(1));
+galleryModalImage?.addEventListener("wheel", (event) => {
+  event.preventDefault();
+  zoomGalleryAt(galleryZoom + (event.deltaY < 0 ? 0.15 : -0.15), event.clientX, event.clientY);
+}, { passive: false });
+galleryModalImage?.addEventListener("pointerdown", (event) => {
+  galleryPointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+  galleryModalImage.setPointerCapture(event.pointerId);
+  if (galleryPointers.size >= 2) {
+    const [first, second] = [...galleryPointers.values()];
+    galleryPinchStartDistance = Math.hypot(second.x - first.x, second.y - first.y);
+    galleryPinchStartZoom = galleryZoom;
+    galleryPinchStartPanX = galleryPanX;
+    galleryPinchStartPanY = galleryPanY;
+    galleryDragging = false;
+    galleryModalImage.classList.remove("is-dragging");
+    return;
+  }
+  if (galleryZoom <= 1) return;
+  galleryDragging = true;
+  galleryDragStartX = event.clientX;
+  galleryDragStartY = event.clientY;
+  galleryDragOriginX = galleryPanX;
+  galleryDragOriginY = galleryPanY;
+  galleryModalImage.classList.add("is-dragging");
+});
+galleryModalImage?.addEventListener("pointermove", (event) => {
+  if (galleryPointers.has(event.pointerId)) {
+    galleryPointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+  }
+  if (galleryPointers.size >= 2) {
+    const [first, second] = [...galleryPointers.values()];
+    const distance = Math.hypot(second.x - first.x, second.y - first.y);
+    const midpointX = (first.x + second.x) / 2;
+    const midpointY = (first.y + second.y) / 2;
+    if (galleryPinchStartDistance > 0) {
+      const nextZoom = Math.min(3, Math.max(1, galleryPinchStartZoom * distance / galleryPinchStartDistance));
+      const stage = galleryViewerStage?.getBoundingClientRect();
+      if (stage) {
+        const focusX = midpointX - (stage.left + stage.width / 2);
+        const focusY = midpointY - (stage.top + stage.height / 2);
+        galleryZoom = nextZoom;
+        galleryPanX = focusX - ((focusX - galleryPinchStartPanX) * nextZoom) / galleryPinchStartZoom;
+        galleryPanY = focusY - ((focusY - galleryPinchStartPanY) * nextZoom) / galleryPinchStartZoom;
+        updateGalleryPan();
+        const reset = document.querySelector("[data-gallery-zoom-reset]");
+        if (reset) reset.textContent = `${Math.round(galleryZoom * 100)}%`;
+        galleryModalImage.classList.toggle("is-zoomed", galleryZoom > 1);
+      }
+    }
+    return;
+  }
+  if (!galleryDragging) return;
+  galleryPanX = galleryDragOriginX + event.clientX - galleryDragStartX;
+  galleryPanY = galleryDragOriginY + event.clientY - galleryDragStartY;
+  updateGalleryPan();
+});
+galleryModalImage?.addEventListener("pointerup", (event) => {
+  galleryPointers.delete(event.pointerId);
+  galleryDragging = false;
+  galleryModalImage.releasePointerCapture?.(event.pointerId);
+  galleryModalImage.classList.remove("is-dragging");
+});
+galleryModalImage?.addEventListener("pointercancel", (event) => {
+  galleryPointers.delete(event.pointerId);
+  galleryDragging = false;
+  galleryModalImage.classList.remove("is-dragging");
+});
+document.addEventListener("keydown", (event) => {
+  if (!galleryModal || galleryModal.classList.contains("hidden")) return;
+  if (event.key === "Escape") closeGalleryModal();
+  if (event.key === "ArrowLeft") showGalleryImage(galleryIndex - 1);
+  if (event.key === "ArrowRight") showGalleryImage(galleryIndex + 1);
+});
+if (galleryModalThumbs) {
+  galleryThumbs.forEach((thumbnail, index) => {
+    const button = thumbnail.cloneNode(true);
+    button.className = "image-viewer-thumb";
+    button.addEventListener("click", () => showGalleryImage(index));
+    galleryModalThumbs.appendChild(button);
+  });
+}
 if (galleryThumbs.length > 1) {
   galleryTimer = window.setInterval(() => showGalleryImage(galleryIndex + 1), 5000);
 }
@@ -282,4 +497,52 @@ document.querySelectorAll("[data-address-select]").forEach((select) => {
   };
   select.addEventListener("change", fillAddress);
   if (select.value !== "0") fillAddress();
+});
+
+document.querySelectorAll("[data-newsletter-form]").forEach((form) => {
+  const button = form.querySelector('button[type="submit"]');
+  const csrf = form.querySelector('input[name="csrf"]');
+
+  const showNewsletterToast = (message, success) => {
+    const toast = document.createElement("div");
+    toast.className = `fixed bottom-5 right-5 z-[100] max-w-sm rounded-xl border px-4 py-3 text-sm shadow-lg ${
+      success
+        ? "border-green-200 bg-green-50 text-green-700"
+        : "border-red-200 bg-red-50 text-red-700"
+    }`;
+    toast.setAttribute("role", success ? "status" : "alert");
+    toast.textContent = message;
+    document.body.append(toast);
+    window.setTimeout(() => toast.remove(), 4500);
+  };
+
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (button) {
+      button.disabled = true;
+      button.textContent = "Sending...";
+    }
+
+    try {
+      const formData = new FormData(form);
+      const response = await fetch(form.dataset.newsletterEndpoint, {
+        method: "POST",
+        body: formData,
+        headers: { Accept: "application/json", "X-Requested-With": "XMLHttpRequest" },
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.message || "Request failed.");
+
+      if (csrf && result.csrf) csrf.value = result.csrf;
+      showNewsletterToast(result.message, result.success);
+      if (result.success) form.reset();
+    } catch (error) {
+      showNewsletterToast(error.message || "Something went wrong. Please try again.", false);
+    } finally {
+      if (button) {
+        button.disabled = false;
+        button.textContent = "Join";
+      }
+    }
+  });
 });

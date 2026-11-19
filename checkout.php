@@ -14,7 +14,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'place
     $items = cart_details();
     $firstName = trim((string) ($_POST['first_name'] ?? ''));
     $lastName = trim((string) ($_POST['last_name'] ?? ''));
-    $email = filter_var(trim((string) ($_POST['email'] ?? '')), FILTER_VALIDATE_EMAIL);
+    $email = trim((string) ($_POST['email'] ?? ''));
     $phone = trim((string) ($_POST['phone'] ?? ''));
     $address = trim((string) ($_POST['address'] ?? ''));
     $city = trim((string) ($_POST['city'] ?? ''));
@@ -63,8 +63,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'place
     }
     if ($paymentMethod !== 'cod') {
         flash('error', 'UPI, wallets and cards are not available yet. Please choose Cash on delivery.');
-    } elseif ($savedAddressError || !$firstName || !$lastName || !$email || !$phone || !$state || !$district || !$municipality || !$wardNumber || !$toleLocality || !$nearbyLandmark || !$city) {
-        flash('error', 'Please complete all delivery details.');
+    } elseif ($savedAddressError || !$firstName || !$lastName || !is_gmail_address($email) || !$phone || !$state || !$district || !$municipality || !$wardNumber || !$toleLocality || !$nearbyLandmark || !$city) {
+        flash('error', 'Please complete all delivery details with a valid Gmail address.');
     } elseif (!db_available()) {
         flash('error', 'Database is not ready. Import database/final.sql, then place your order.');
     } else {
@@ -183,7 +183,8 @@ require APP_ROOT . '/includes/header.php';
                             value="<?= h($user['last_name'] ?? '') ?>"></div>
                 </div>
                 <div class="mt-4 grid gap-4 sm:grid-cols-2">
-                    <div><label class="label">Email address</label><input class="input" name="email" type="email"
+                    <div><label class="label">Gmail address</label><input class="input" name="email" type="email"
+                            pattern="[^@\s]+@gmail\.com" title="Please use a Gmail address ending in @gmail.com"
                             required value="<?= h($user['email'] ?? '') ?>"></div>
                     <div><label class="label">Phone number</label><input class="input" name="phone" required
                             placeholder="98XXXXXXXX"></div>

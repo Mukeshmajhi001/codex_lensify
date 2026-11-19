@@ -24,6 +24,10 @@ Premium eyewear e-commerce storefront built with plain PHP 8, MySQL/MariaDB and 
 
 The default local database configuration is `127.0.0.1`, database `lensify`, user `root`, with no password. Override it with `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER` and `DB_PASS` environment variables if needed.
 
+### Google sign-in
+
+Copy `.env.example` to `.env`, then add the Google OAuth client ID and secret. The callback URL must exactly match `GOOGLE_OAUTH_REDIRECT_URI` in Google Cloud Console. For this deployed site, use `https://lensify.mukeshmajhi.com.np/login.php` (including `https` and `.php`) in both the server's private `.env` and Google Cloud Console's **Authorized redirect URIs**. The supplied local configuration uses `http://localhost/D_lensify/login.php`. Google sign-in creates an account using Google's verified email, name and profile photo, or signs into the matching existing account.
+
 ## Administrator account
 
 The final database file intentionally creates no default user or administrator. Register a user first, then assign the `admin` role directly in the database when you need to access the admin console.

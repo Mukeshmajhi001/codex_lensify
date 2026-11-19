@@ -5,6 +5,10 @@ ErrorDocument 404 /codex_lensify/404
 <IfModule mod_rewrite.c>
     RewriteEngine On
 
+    # Google redirects to this exact OAuth callback. Keep its .php suffix so
+    # the callback remains reliable even if clean-URL rewriting is unavailable.
+    RewriteRule ^login\.php$ - [END]
+
     # Redirect manually entered .php URLs to their clean equivalents.
     # THE_REQUEST prevents this rule from interfering with internal rewrites.
     RewriteCond %{THE_REQUEST} \s/+(.*/)?index\.php(?:[?\s]) [NC]

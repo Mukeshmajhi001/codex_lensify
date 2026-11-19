@@ -8,4 +8,4 @@ storage/
 *.log
 vendor/
 node_modules/
-app/bootstrap.php
+app/bootstrap.php 

@@ -6,15 +6,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'conta
         exit('This form has expired.');
     }
     $name = trim((string) ($_POST['name'] ?? ''));
-    $email = filter_var(trim((string) ($_POST['email'] ?? '')), FILTER_VALIDATE_EMAIL);
+    $email = trim((string) ($_POST['email'] ?? ''));
     $subject = trim((string) ($_POST['subject'] ?? ''));
     $message = trim((string) ($_POST['message'] ?? ''));
-    if (!$name || !$email || !$subject || !$message) {
-        flash('error', 'Please complete all fields.');
+    if (!$name || !is_gmail_address($email) || !$subject || !$message) {
+        flash('error', 'Please complete all fields with a valid Gmail address.');
     } elseif (!db_available()) {
         flash('error', 'Database is not ready. Import database/final.sql first.');
     } else {
         db()->prepare('INSERT INTO contact_messages (name, email, subject, message) VALUES (?, ?, ?, ?)')->execute([$name, $email, $subject, $message]);
+        $messageId = (int) db()->lastInsertId();
+        notify_admins('New message received', "{$name} sent a message: {$subject}.", 'admin/messages.php?id=' . $messageId);
         flash('success', 'Thank you — we’ll reply within one business day.');
         redirect('contact.php');
     }
@@ -47,7 +49,8 @@ require APP_ROOT . '/includes/header.php';
                 <div><label class="label">Your name</label><input class="input" name="name" required
                         value="<?= h(current_user() ? current_user()['first_name'] . ' ' . current_user()['last_name'] : '') ?>">
                 </div>
-                <div><label class="label">Email address</label><input class="input" type="email" name="email" required
+                <div><label class="label">Gmail address</label><input class="input" type="email" name="email"
+                        pattern="[^@\s]+@gmail\.com" title="Please use a Gmail address ending in @gmail.com" required
                         value="<?= h(current_user()['email'] ?? '') ?>"></div>
             </div>
             <div class="mt-4"><label class="label">Subject</label><input class="input" name="subject" required

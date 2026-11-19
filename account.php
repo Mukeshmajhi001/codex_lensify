@@ -47,8 +47,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'chang
 
     if (!$currentPassword || !$newPassword || !$confirmPassword) {
         flash('error', 'Complete all password fields.');
-    } elseif (strlen($newPassword) < 8) {
-        flash('error', 'Your new password must be at least 8 characters.');
+    } elseif (strlen($newPassword) < 8 || strlen($newPassword) > 12) {
+        flash('error', 'Your new password must be between 8 and 12 characters.');
     } elseif (!hash_equals($newPassword, $confirmPassword)) {
         flash('error', 'The new passwords do not match.');
     } else {
@@ -137,7 +137,7 @@ require APP_ROOT . '/includes/header.php';
             <section class="rounded-xl border border-zinc-200 bg-white p-5 sm:p-7">
                 <div>
                     <h2 class="text-xl font-bold">Change password</h2>
-                    <p class="mt-1 text-sm text-zinc-500">Use a new password of at least 8 characters.</p>
+                    <p class="mt-1 text-sm text-zinc-500">Use a new password between 8 and 12 characters.</p>
                 </div>
                 <form class="mt-7 max-w-xl space-y-5" method="post">
                     <?= csrf_field() ?><input type="hidden" name="action" value="change_password">
@@ -145,9 +145,9 @@ require APP_ROOT . '/includes/header.php';
                             autocomplete="current-password" name="current_password" required type="password"></div>
                     <div class="grid gap-4 sm:grid-cols-2">
                         <div><label class="label">New password</label><input class="input" autocomplete="new-password"
-                                minlength="8" name="new_password" required type="password"></div>
+                                minlength="8" maxlength="12" name="new_password" required type="password"></div>
                         <div><label class="label">Confirm new password</label><input class="input"
-                                autocomplete="new-password" minlength="8" name="confirm_password" required
+                                autocomplete="new-password" minlength="8" maxlength="12" name="confirm_password" required
                                 type="password"></div>
                     </div>
                     <button class="button button-secondary" type="submit">Update password</button>

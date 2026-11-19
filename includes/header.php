@@ -61,7 +61,7 @@ $unreadNotifications = $viewer ? unread_notification_count((int) $viewer['id']) 
     <div
         class="bg-ink px-4 py-2.5 text-center font-mono text-[10px] uppercase leading-none tracking-[.16em] text-white/90 sm:text-[11px] sm:tracking-[.2em]">
         <?php $shippingThreshold = free_shipping_threshold(); ?>
-        <?= $shippingThreshold !== null ? 'Free shipping on orders above ₹' . number_format($shippingThreshold, 0) : 'Free shipping available' ?></div>
+        <?= $shippingThreshold !== null ? 'Free shipping on orders above रू' . number_format($shippingThreshold, 0) : 'Free shipping available' ?></div>
     <header
         class="sticky top-0 z-40 border-b border-ink/10 bg-paper/80 shadow-hair backdrop-blur-xl backdrop-saturate-150">
         <div

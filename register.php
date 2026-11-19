@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/app/bootstrap.php';
+require_once APP_ROOT . '/app/google-oauth.php';
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'register') {
     if (!verify_csrf()) {
         http_response_code(419);
@@ -7,16 +8,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'regis
     }
     $first = trim((string) ($_POST['first_name'] ?? ''));
     $last = trim((string) ($_POST['last_name'] ?? ''));
-    $email = filter_var(trim((string) ($_POST['email'] ?? '')), FILTER_VALIDATE_EMAIL);
+    $email = trim((string) ($_POST['email'] ?? ''));
     $password = (string) ($_POST['password'] ?? '');
-    if (!$first || !$last || !$email || strlen($password) < 8) {
-        flash('error', 'Enter your name, a valid email and a password of at least 8 characters.');
+    if (!$first || !$last || !is_gmail_address($email) || strlen($password) < 8 || strlen($password) > 12) {
+        flash('error', 'Enter your name, a valid Gmail address and a password between 8 and 12 characters.');
     } elseif (!db_available()) {
         flash('error', 'Database is not ready. Import database/final.sql first.');
     } else {
         try {
             $statement = db()->prepare('INSERT INTO users (first_name, last_name, email, password_hash) VALUES (?, ?, ?, ?)');
-            $statement->execute([$first, $last, $email, password_hash($password, PASSWORD_DEFAULT)]);
+             $statement->execute([$first, $last, $email, password_hash($password, PASSWORD_DEFAULT)]);
             $userId = (int) db()->lastInsertId();
             $upload = upload_image('profile_image');
             if ($upload['error']) {
@@ -26,9 +27,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'regis
             }
             session_regenerate_id(true);
             $_SESSION['user_id'] = $userId;
-            merge_guest_wishlist($userId);
-            flash('success', 'Your Lensify account is ready. Your saved frames have been kept.');
-            redirect('account.php');
+            merge_guest_data($userId);
+            flash('success', 'Your Lensify account is ready. Your bag and saved frames have been kept.');
+            redirect('index.php');
         } catch (PDOException) {
             flash('error', 'An account with this email already exists.');
         }
@@ -63,16 +64,27 @@ require APP_ROOT . '/includes/header.php';
             <div><label class="label">Last name</label><input class="input" name="last_name" required
                     autocomplete="family-name"></div>
         </div>
-        <div><label class="label">Email address</label><input class="input" name="email" type="email" required
+        <div><label class="label">Gmail address</label><input class="input" name="email" type="email"
+                pattern="[^@\s]+@gmail\.com" title="Please use a Gmail address ending in @gmail.com" required
                 autocomplete="email"></div>
         <div><label class="label" for="register-password">Password</label>
             <div class="relative"><input class="input pr-12" id="register-password" name="password" type="password"
-                    minlength="8" required autocomplete="new-password"><button
+                    minlength="8" maxlength="12" required autocomplete="new-password"><button
                     class="absolute inset-y-0 right-0 grid w-12 place-items-center text-zinc-500 hover:text-black"
                     type="button" data-password-toggle="register-password" aria-label="Show password"><span
                         class="material-symbols-outlined text-lg">visibility</span></button></div>
-            <p class="mt-2 text-[11px] text-zinc-500">Use at least 8 characters.</p>
+
         </div><button class="button button-primary w-full" type="submit">Create account</button>
     </form>
+    <?php if (google_oauth_available()): ?>
+    <div class="my-6 flex items-center gap-3 text-[10px] font-bold uppercase tracking-[.16em] text-zinc-400">
+        <span class="h-px flex-1 bg-zinc-200"></span><span>or</span><span class="h-px flex-1 bg-zinc-200"></span>
+    </div>
+    <a class="flex w-full items-center justify-center gap-3 rounded-xl border border-zinc-300 bg-white px-4 py-3 text-sm font-bold text-ink shadow-sm transition hover:border-zinc-500 hover:bg-zinc-50"
+        href="<?= h(url('login.php?google=start')) ?>">
+        <svg aria-hidden="true" class="h-5 w-5" viewBox="0 0 24 24"><path fill="#4285F4" d="M21.35 12.23c0-.71-.06-1.4-.18-2.05H12v3.88h5.24a4.48 4.48 0 0 1-1.94 2.94v2.51h3.14c1.84-1.7 2.91-4.2 2.91-7.28Z"/><path fill="#34A853" d="M12 21.75c2.63 0 4.84-.87 6.45-2.35l-3.14-2.51c-.87.58-1.99.92-3.31.92-2.54 0-4.7-1.72-5.47-4.03H3.3v2.59A9.75 9.75 0 0 0 12 21.75Z"/><path fill="#FBBC05" d="M6.53 13.78A5.87 5.87 0 0 1 6.22 12c0-.62.11-1.22.31-1.78V7.63H3.3A9.75 9.75 0 0 0 2.25 12c0 1.57.38 3.05 1.05 4.37l3.23-2.59Z"/><path fill="#EA4335" d="M12 6.19c1.43 0 2.71.49 3.72 1.45l2.79-2.79C16.83 3.28 14.63 2.25 12 2.25a9.75 9.75 0 0 0-8.7 5.38l3.23 2.59C7.3 7.91 9.46 6.19 12 6.19Z"/></svg>
+        Continue with Google
+    </a>
+    <?php endif; ?>
 </section>
 <?php require APP_ROOT . '/includes/footer.php'; ?>

@@ -35,15 +35,21 @@ require APP_ROOT . '/includes/header.php';
                                         <?= h($item['lens_type']) ?></p>
                                 </div><strong class="whitespace-nowrap text-sm"><?= money($item['line_total']) ?></strong>
                             </div>
-                            <div class="mt-5 flex items-center justify-between">
-                                <form method="post"><?= csrf_field() ?><input type="hidden" name="action"
-                                        value="update_cart"><label class="sr-only"
-                                        for="qty-<?= h($item['cart_key']) ?>">Quantity</label><select
-                                        class="rounded-lg border-zinc-300 py-1.5 text-sm focus:border-black focus:ring-black"
-                                        id="qty-<?= h($item['cart_key']) ?>" name="quantity[<?= h($item['cart_key']) ?>]"
-                                        data-quantity-input><?php for ($i = 1; $i <= 10; $i++): ?><option value="<?= $i ?>"
-                                                <?= $item['quantity'] === $i ? 'selected' : '' ?>>Qty: <?= $i ?></option>
-                                        <?php endfor; ?></select></form>
+                            <div class="mt-5 flex items-center justify-between gap-3">
+                                <form method="post" data-cart-quantity-form><?= csrf_field() ?><input type="hidden" name="action"
+                                        value="update_cart"><div class="inline-flex items-center rounded-lg border border-zinc-300 bg-white"
+                                        data-quantity-stepper data-stock-limit="<?= max(0, (int) ($item['available_stock'] ?? 0)) ?>">
+                                        <button class="grid h-10 w-10 place-items-center text-lg text-zinc-700 transition hover:bg-zinc-50"
+                                            type="button" data-quantity-decrease aria-label="Decrease quantity">−</button>
+                                        <label class="sr-only" for="qty-<?= h($item['cart_key']) ?>">Quantity</label>
+                                        <input class="h-10 w-12 border-x border-y-0 border-zinc-300 bg-transparent p-0 text-center text-sm font-bold focus:ring-0"
+                                            id="qty-<?= h($item['cart_key']) ?>" name="quantity[<?= h($item['cart_key']) ?>]"
+                                            type="number" min="1" value="<?= (int) $item['quantity'] ?>" inputmode="numeric"
+                                            aria-label="Quantity">
+                                        <button class="grid h-10 w-10 place-items-center text-lg text-zinc-700 transition hover:bg-zinc-50"
+                                            type="button" data-quantity-increase aria-label="Increase quantity">+</button>
+                                    </div><p class="mt-2 hidden text-xs font-medium text-red-600" data-stock-message
+                                        role="status"></p></form>
                                 <form method="post"><?= csrf_field() ?><input type="hidden" name="action"
                                         value="remove_cart_item"><input type="hidden" name="cart_key"
                                         value="<?= h($item['cart_key']) ?>"><button

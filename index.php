@@ -42,7 +42,7 @@ require APP_ROOT . '/includes/header.php';
                 class="mt-2 aspect-square w-full rounded-lg object-cover"
                 src="https://images.unsplash.com/photo-1574258495973-f010dfbb5371?auto=format&fit=crop&w=400&q=80"
                 alt="Aurelia Round Metal"><span class="mt-2 block text-xs font-bold">Aurelia Round Metal</span><span
-                class="text-xs text-zinc-500">₹5,900</span></a>
+                class="text-xs text-zinc-500">रू5,900</span></a>
     </div>
 </section>
 
@@ -150,7 +150,7 @@ require APP_ROOT . '/includes/header.php';
     <div class="mx-auto grid max-w-[1440px] gap-6 px-5 py-8 sm:grid-cols-2 lg:grid-cols-4 lg:px-10">
         <div class="flex gap-3"><span class="material-symbols-outlined text-green-700">local_shipping</span>
             <div><strong class="text-base">Free shipping</strong>
-                <p class="mt-1 text-[13px] text-zinc-500">On all orders above ₹<?= h(number_format(free_shipping_threshold() ?? 0, 0)) ?>.</p>
+                <p class="mt-1 text-[13px] text-zinc-500">On all orders above रू<?= h(number_format(free_shipping_threshold() ?? 0, 0)) ?>.</p>
             </div>
         </div>
         <div class="flex gap-3"><span class="material-symbols-outlined text-green-700">replay</span>
