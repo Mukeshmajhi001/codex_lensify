@@ -5,6 +5,7 @@ $pageTitle = 'Premium Eyewear';
 $featured = array_slice(products(), 0, 4);
 $newArrivals = array_slice(products(['sort' => 'newest']), 4, 4) ?: $featured;
 $campaigns = active_banners();
+$trendingProduct = trending_product();
 require APP_ROOT . '/includes/header.php';
 ?>
 <section
@@ -33,16 +34,18 @@ require APP_ROOT . '/includes/header.php';
         </div>
     </div>
     <div class="relative mx-auto w-full max-w-xl lg:max-w-none">
-        <div class="aspect-[4/5] overflow-hidden rounded-2xl bg-zinc-100"><img class="h-full w-full object-cover"
-                src="https://images.unsplash.com/photo-1577803645773-f96470509666?auto=format&fit=crop&w=1400&q=90"
-                alt="A woman wearing black sunglasses"></div>
-        <a class="absolute -bottom-5 left-4 hidden w-44 rounded-xl border border-zinc-200 bg-white p-3 shadow-soft sm:block lg:-left-8"
-            href="<?= h(url('product.php?slug=aurelia-round-metal')) ?>"><span
+        <div class="aspect-[4/5] overflow-hidden rounded-2xl bg-zinc-100"><?php if ($trendingProduct): ?><img
+                class="h-full w-full object-cover" src="<?= h(display_image_url($trendingProduct['image_url'] ?? null)) ?>"
+                alt="<?= h($trendingProduct['name']) ?>"><?php endif; ?></div>
+        <?php if ($trendingProduct): ?><a
+            class="absolute -bottom-5 left-4 hidden w-44 rounded-xl border border-zinc-200 bg-white p-3 shadow-soft sm:block lg:-left-8"
+            href="<?= h(url('product.php?slug=' . rawurlencode($trendingProduct['slug']))) ?>"><span
                 class="text-[9px] font-bold uppercase tracking-[.1em] text-zinc-500">Trending now</span><img
                 class="mt-2 aspect-square w-full rounded-lg object-cover"
-                src="https://images.unsplash.com/photo-1574258495973-f010dfbb5371?auto=format&fit=crop&w=400&q=80"
-                alt="Aurelia Round Metal"><span class="mt-2 block text-xs font-bold">Aurelia Round Metal</span><span
-                class="text-xs text-zinc-500">रू5,900</span></a>
+                src="<?= h(display_image_url($trendingProduct['image_url'] ?? null)) ?>"
+                alt="<?= h($trendingProduct['name']) ?>"><span
+                class="mt-2 block text-xs font-bold"><?= h($trendingProduct['name']) ?></span><span
+                class="text-xs text-zinc-500">रू<?= h(number_format((float) $trendingProduct['price'], 0)) ?></span></a><?php endif; ?>
     </div>
 </section>
 

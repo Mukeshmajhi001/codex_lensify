@@ -296,6 +296,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['newsletter_submit']))
 <script src="<?= h(
     url('assets/js/app.js?v=' . filemtime(APP_ROOT . '/assets/js/app.js'))
 ) ?>"></script>
+<?php if (current_user() && !is_admin()): ?>
+<script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-messaging-compat.js"></script>
+<script data-firebase-push
+    data-api-key="AIzaSyBP41H04jOLw_bkh6j6-uMJriJw2tWXXJ8"
+    data-auth-domain="lensify-mukeshmajhi-com-np.firebaseapp.com"
+    data-project-id="lensify-mukeshmajhi-com-np"
+    data-sender-id="1074814384422"
+    data-app-id="1:1074814384422:web:baab05e47c31de146c69e7"
+    data-vapid-key="<?= h(firebase_env('FIREBASE_VAPID_KEY')) ?>"
+    data-service-worker="<?= h(url('firebase-messaging-sw.js')) ?>"
+    data-endpoint="<?= h(url('firebase-push-subscription.php')) ?>"
+    data-icon="<?= h(url('assets/favicon.svg')) ?>"
+    data-csrf="<?= h(csrf_token()) ?>"></script>
+<script src="<?= h(url('assets/js/firebase-notifications.js?v=' . filemtime(APP_ROOT . '/assets/js/firebase-notifications.js'))) ?>"></script>
+<?php endif; ?>
 
 </body>
 

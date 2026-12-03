@@ -16,6 +16,7 @@ $unreadNotifications = $viewer ? unread_notification_count((int) $viewer['id']) 
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="description" content="Lensify — premium eyewear for modern vision.">
+    <link rel="icon" href="<?= h(url('assets/favicon.svg')) ?>" type="image/svg+xml">
     <title><?= h($pageTitle) ?> · Lensify</title>
     <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
     <script>

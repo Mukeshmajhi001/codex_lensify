@@ -39,6 +39,12 @@ require APP_ROOT . '/includes/header.php';
                     value="mark_all_read"><button class="text-xs font-bold underline underline-offset-4" type="submit">Mark
                     all read</button></form><?php endif; ?>
     </div>
+    <section class="mt-6 rounded-xl border border-blue-200 bg-blue-50 p-5">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+            <div><h2 class="font-bold text-blue-950">Browser notifications</h2><p class="mt-1 text-sm text-blue-900" data-push-status>Get order updates even when this page is closed.</p></div>
+            <button class="button button-primary" type="button" data-enable-push>Enable browser notifications</button>
+        </div>
+    </section>
     <?php if ($notifications): ?><div class="mt-8 space-y-3"><?php foreach ($notifications as $notification): ?><article
                     class="rounded-xl border p-5 <?= $notification['is_read'] ? 'border-zinc-200 bg-white' : 'border-blue-200 bg-blue-50/50' ?>">
                     <div class="flex gap-3"><span

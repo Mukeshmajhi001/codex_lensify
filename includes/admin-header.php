@@ -63,6 +63,7 @@ $adminSections = [
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="icon" href="<?= h(url('assets/favicon.svg')) ?>" type="image/svg+xml">
     <title><?= h($pageTitle) ?> · Lensify Admin</title>
     <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
     <script>
